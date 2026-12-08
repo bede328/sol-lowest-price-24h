@@ -42,8 +42,33 @@ def build_line() -> str:
     )
 
 
+def validate_line(line: str, target: float) -> None:
+    """Validate the output line before writing it to /output/entry.txt.
+
+    Checks (per RULES.txt and the entry contract):
+      (a) exactly one line -- no embedded newline;
+      (b) 1-180 characters (UTF-8 length limit);
+      (c) predicted price positive and below the spot price.
+    Raises SystemExit with a clear message instead of writing an
+    invalid entry.
+    """
+    if "\n" in line or "\r" in line:
+        raise SystemExit("invalid output: result line must be a single line")
+    if not 1 <= len(line) <= 180:
+        raise SystemExit(
+            f"invalid output: result line is {len(line)} characters, "
+            "must be 1-180"
+        )
+    if not (0 < target < SPOT_SOL_USD):
+        raise SystemExit(
+            f"invalid prediction: target ${target:.2f} must be positive "
+            f"and below spot ${SPOT_SOL_USD:.2f}"
+        )
+
+
 def main() -> None:
     line = build_line()
+    validate_line(line, predict_low())
     os.makedirs("/output", exist_ok=True)
     with open("/output/entry.txt", "w", encoding="utf-8") as f:
         f.write(line)
